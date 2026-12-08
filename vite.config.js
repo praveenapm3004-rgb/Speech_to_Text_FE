@@ -12,7 +12,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // Proxy API calls to FastAPI backend during development
+      // Proxy API calls to the local FastAPI backend during development
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,
@@ -22,7 +22,7 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://localhost:8000',
+        target: 'http://localhost:8000',
         ws: true,
         changeOrigin: true,
       },
