@@ -50,7 +50,8 @@ export function useRecording() {
       setDevices(microphones)
       setSelectedDeviceId((current) => current || microphones[0]?.deviceId || '')
     } catch (enumerationError) {
-      setError(`Could not list microphone devices: ${enumerationError.message}`)
+      console.warn('Could not enumerate media devices.', enumerationError)
+      setError('Could not access your microphone devices. Check your browser permissions and try again.')
     }
   }, [])
 
@@ -157,13 +158,14 @@ export function useRecording() {
       setMicStatus('granted')
       refreshDevices()
     } catch (permissionError) {
+      console.warn('Microphone access failed.', permissionError)
       setMicStatus(permissionError.name === 'NotAllowedError' ? 'denied' : 'idle')
       transitionState('idle')
       setWsStatus('Microphone unavailable')
       setError(
         permissionError.name === 'NotAllowedError'
-          ? 'Microphone permission was denied. Allow microphone access in your browser settings.'
-          : `Could not access microphone: ${permissionError.message}`
+          ? 'Microphone permission was denied. Allow microphone access in your browser settings, then try again.'
+          : 'Could not access your microphone. Close other apps that may be using it and try again.'
       )
       return
     }
@@ -182,7 +184,8 @@ export function useRecording() {
         setAnalyserNode(analyser)
       }
     } catch (audioError) {
-      setError(`Audio visualization is unavailable: ${audioError.message}`)
+      console.warn('Audio visualization setup failed.', audioError)
+      setError('The audio waveform preview is unavailable, but recording will continue.')
     }
 
     const socketProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -213,7 +216,8 @@ export function useRecording() {
             try {
               activeSocket.send(event.data)
             } catch (sendError) {
-              setError(`Audio chunk could not be sent; reconnecting: ${sendError.message}`)
+              console.warn('Failed to send an audio chunk.', sendError)
+              setError('The connection was interrupted while sending audio. Reconnecting…')
               activeSocket.close()
             }
           }
@@ -237,14 +241,16 @@ export function useRecording() {
         }
 
         recorder.onerror = (event) => {
-          setError(`Microphone recording failed: ${event.error?.message || 'unknown recorder error'}`)
+          console.warn('MediaRecorder error.', event.error)
+          setError('Recording stopped unexpectedly. Please try again.')
         }
         recorder.start(1000)
         transitionState('recording')
         setWsStatus('Listening…')
         startTimer()
       } catch (recorderError) {
-        setError(`Could not start microphone recording: ${recorderError.message}`)
+        console.warn('Could not start the media recorder.', recorderError)
+        setError('Could not start recording. Close other apps that may be using the microphone and try again.')
         transitionState('idle')
         cleanupAll()
       }
@@ -255,7 +261,8 @@ export function useRecording() {
       try {
         socket = new WebSocket(socketUrl)
       } catch (connectionError) {
-        setError(`Could not open transcription connection: ${connectionError.message}`)
+        console.warn('Could not open the transcription socket.', connectionError)
+        setError('Could not connect to the transcription service. Check your connection and try again.')
         transitionState('idle')
         cleanupAll()
         return
@@ -287,7 +294,8 @@ export function useRecording() {
             setWsStatus(stopRequestedRef.current ? 'Finalizing recovered recording…' : 'Connection recovered')
             if (!stopRequestedRef.current) startMediaRecorder()
           } catch (sendError) {
-            setError(`Could not replay buffered audio after reconnecting: ${sendError.message}`)
+            console.warn('Could not replay buffered audio after reconnecting.', sendError)
+            setError('The connection was restored, but the buffered audio could not be resent. Please record again.')
             socket.close()
           }
           return
@@ -300,7 +308,8 @@ export function useRecording() {
         try {
           message = JSON.parse(event.data)
         } catch (parseError) {
-          setError(`Invalid response from transcription service: ${parseError.message}`)
+          console.warn('Received an unparsable message from the transcription service.', parseError)
+          setError('Received an unexpected response from the transcription service. Please try again.')
           return
         }
 
@@ -475,6 +484,8 @@ export function useRecording() {
     }
   }, [])
 
+  const clearError = useCallback(() => setError(null), [])
+
   const uploadAudioFile = useCallback(async (file, title) => {
     const formData = new FormData()
     formData.append('file', file)
@@ -517,5 +528,6 @@ export function useRecording() {
     stopRecording,
     resetTranscript,
     uploadAudioFile,
+    clearError,
   }
 }

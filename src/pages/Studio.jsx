@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
+  AlertTriangle,
   Check,
   Copy,
   Download,
   FileAudio,
   Languages,
+  Loader2,
   Mic,
-  MicOff,
   Pause,
   Play,
   RotateCcw,
@@ -16,6 +17,7 @@ import {
   Sparkles,
   Square,
   Upload,
+  X,
 } from 'lucide-react'
 import api from '../api/axios'
 import { useRecording } from '../hooks/useRecording'
@@ -50,14 +52,18 @@ export default function Studio() {
     stopRecording,
     resetTranscript,
     uploadAudioFile,
+    clearError,
   } = useRecording()
 
   const { toast } = useToast()
   const fileInputRef = useRef(null)
+  const uploadingRef = useRef(false)
+  const retryFileRef = useRef(null)
 
   const [title, setTitle] = useState('Untitled Recording')
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
   const [savedRecord, setSavedRecord] = useState(null)
   const [copied, setCopied] = useState(false)
   const [copiedTranslation, setCopiedTranslation] = useState(false)
@@ -78,6 +84,17 @@ export default function Studio() {
 
   const isActive = recordingState === 'recording' || recordingState === 'paused' || recordingState === 'connecting' || recordingState === 'finalizing'
   const wordCount = transcriptText.trim() ? transcriptText.trim().split(/\s+/).length : 0
+
+  // Loading & error state for transcription (live recording or file upload)
+  const isTranscribing = uploading || recordingState === 'finalizing' || recordingState === 'connecting'
+  const transcribingLabel = uploading || recordingState === 'finalizing'
+    ? 'Transcribing audio…'
+    : 'Preparing microphone and connection…'
+  const activeError = uploadError || error
+  const errorTitle = uploadError ? 'Transcription failed' : 'Recording error'
+  const canRetry =
+    Boolean(uploadError && retryFileRef.current) ||
+    Boolean(error && micStatus !== 'denied' && micStatus !== 'unsupported')
 
   const handleTranscriptChange = (value) => {
     translationCacheRef.current.clear()
@@ -338,12 +355,11 @@ export default function Studio() {
     }
   }
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
-
+  const performUpload = useCallback(async (file) => {
+    if (!file || uploadingRef.current) return
+    uploadingRef.current = true
     setUploading(true)
+    setUploadError('')
     setTranslatedText('')
     setTranslations([])
     translationCacheRef.current.clear()
@@ -357,6 +373,7 @@ export default function Studio() {
         ...item,
         source_text: data.original_text,
       })))
+      retryFileRef.current = null
       toast({
         title: data.audio_path ? 'Audio transcribed & saved' : 'Transcript saved without audio',
         message: `Detected ${data.language || 'auto'} · ${data.word_count || 0} words.${
@@ -365,13 +382,40 @@ export default function Studio() {
         type: data.audio_path ? 'success' : 'error',
       })
     } catch (err) {
-      toast({
-        title: 'Audio upload failed',
-        message: err.friendlyMessage || 'Could not process the audio file.',
-        type: 'error',
-      })
+      const message = err.friendlyMessage || 'Could not process the audio file. Please try again.'
+      setUploadError(message)
+      retryFileRef.current = file
+      toast({ title: 'Transcription failed', message, type: 'error' })
     } finally {
+      uploadingRef.current = false
       setUploading(false)
+    }
+  }, [title, toast, uploadAudioFile, setTranscriptText])
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    void performUpload(file)
+  }
+
+  const dismissError = () => {
+    setUploadError('')
+    retryFileRef.current = null
+    clearError()
+  }
+
+  const handleRetry = () => {
+    if (uploadError && retryFileRef.current) {
+      const file = retryFileRef.current
+      retryFileRef.current = null
+      setUploadError('')
+      void performUpload(file)
+      return
+    }
+    if (error) {
+      clearError()
+      startRecording()
     }
   }
 
@@ -481,11 +525,48 @@ export default function Studio() {
         {/* Live Audio Waveform */}
         <AudioWaveform analyserNode={analyserNode} state={recordingState} />
 
-        {/* Error Banner */}
-        {error && (
-          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-xs sm:text-sm text-rose-300">
-            <MicOff size={18} className="flex-shrink-0 text-rose-400" />
-            <span>{error}</span>
+        {/* Transcription loading indicator */}
+        {isTranscribing && (
+          <div
+            className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-400/25 flex items-center gap-3 text-xs sm:text-sm text-cyan-200"
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <Loader2 size={18} className="flex-shrink-0 animate-spin text-cyan-300" />
+            <span>{transcribingLabel}</span>
+          </div>
+        )}
+
+        {/* Error banner with optional retry */}
+        {activeError && (
+          <div
+            className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-3 text-xs sm:text-sm text-rose-300"
+            role="alert"
+          >
+            <AlertTriangle size={18} className="flex-shrink-0 mt-0.5 text-rose-400" />
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-rose-200">{errorTitle}</p>
+              <p className="mt-0.5 leading-relaxed text-rose-300/90">{activeError}</p>
+            </div>
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              {canRetry && (
+                <button
+                  onClick={handleRetry}
+                  className="btn-ghost text-xs py-1.5 px-3 border-rose-400/30 text-rose-200 hover:bg-rose-500/15"
+                >
+                  <RotateCcw size={14} />
+                  Retry
+                </button>
+              )}
+              <button
+                onClick={dismissError}
+                className="p-1.5 rounded-lg hover:bg-white/5 transition-colors text-rose-300/80"
+                aria-label="Dismiss error"
+              >
+                <X size={14} />
+              </button>
+            </div>
           </div>
         )}
 
@@ -499,12 +580,15 @@ export default function Studio() {
                 setSavedRecord(null)
                 setTranslatedText('')
                 setTranslations([])
+                setUploadError('')
+                retryFileRef.current = null
                 translationCacheRef.current.clear()
                 lastTranslationKeyRef.current = ''
                 setTranslationError('')
                 startRecording()
               }}
-              className="relative group flex items-center gap-3 px-7 py-3.5 rounded-2xl font-semibold text-white cursor-pointer border border-white/15"
+              disabled={uploading}
+              className="relative group flex items-center gap-3 px-7 py-3.5 rounded-2xl font-semibold text-white cursor-pointer border border-white/15 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
                 background: 'linear-gradient(135deg, #7c3aed 0%, #0891b2 100%)',
                 boxShadow: '0 8px 30px rgba(124, 58, 237, 0.42), 0 0 24px rgba(6, 182, 212, 0.25)',
