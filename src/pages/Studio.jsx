@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   FileAudio,
+  FileText,
   Languages,
   Loader2,
   Mic,
@@ -85,6 +86,7 @@ export default function Studio() {
 
   const isActive = recordingState === 'recording' || recordingState === 'paused' || recordingState === 'connecting' || recordingState === 'finalizing'
   const wordCount = transcriptText.trim() ? transcriptText.trim().split(/\s+/).length : 0
+  const targetLanguageName = targetLanguages.find((language) => language.code === targetLanguage)?.name
 
   // Loading & error state for transcription (live recording or file upload)
   const isTranscribing = uploading || recordingState === 'finalizing' || recordingState === 'connecting'
@@ -711,78 +713,167 @@ export default function Studio() {
         </div>
       </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+        {/* ── Original Transcription panel ─────────────────────────── */}
         <motion.section
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="glass-card min-h-0 lg:min-h-[470px] p-5 sm:p-6 flex flex-col gap-4"
+          className="glass-card relative min-w-0 min-h-0 lg:min-h-[470px] p-5 sm:p-6 flex flex-col gap-4 transition-all duration-300"
         >
-          <h2 className="font-display text-sm font-bold text-white">Original Transcript</h2>
-          <textarea
-            value={transcriptText}
-            onChange={(e) => handleTranscriptChange(e.target.value)}
-            placeholder="Your live transcription will appear here as you speak… You can also edit any text directly before saving."
-            className="w-full h-[220px] min-h-[180px] sm:h-[280px] sm:min-h-[240px] flex-none rounded-xl p-4 text-sm sm:text-base leading-relaxed resize-none overflow-y-auto outline-none transition-all bg-dark-950/60 border border-violet-500/15 focus:border-cyan-400/45 text-slate-100 placeholder:text-slate-500"
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-px"
+            style={{ background: 'linear-gradient(90deg, transparent, rgba(34,211,238,0.45), transparent)' }}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3 mt-auto">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={handleCopy}
-                disabled={!transcriptText.trim()}
-                className="btn-ghost text-xs"
-              >
-                {copied ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
-                {copied ? 'Copied' : 'Copy Original'}
-              </button>
-              <button
-                onClick={handleDownload}
-                disabled={!transcriptText.trim()}
-                className="btn-ghost text-xs"
-              >
-                <Download size={15} />
-                Download Original
-              </button>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative flex-shrink-0">
+                <div
+                  className="absolute inset-0 rounded-xl blur-md opacity-50"
+                  style={{ background: 'linear-gradient(135deg, #7c3aed, #06b6d4)' }}
+                />
+                <div
+                  className="relative w-9 h-9 rounded-xl flex items-center justify-center border border-white/15"
+                  style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.30), rgba(6,182,212,0.20))' }}
+                >
+                  <FileText size={17} className="text-cyan-300" />
+                </div>
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display text-sm sm:text-base font-bold text-white leading-tight truncate">
+                  Original Transcription
+                </h2>
+                <div className="mt-1.5">
+                  <LanguageBadge language={detectedLanguage || languageMode} compact />
+                </div>
+              </div>
             </div>
 
+            <button
+              onClick={handleCopy}
+              disabled={!transcriptText.trim()}
+              title={copied ? 'Copied to clipboard' : 'Copy transcription'}
+              aria-label="Copy transcription"
+              className="btn-ghost h-9 w-9 p-0 flex-shrink-0 justify-center"
+            >
+              {copied ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
+            </button>
+          </div>
+
+          <div className="relative flex-1 min-h-0 group">
+            <textarea
+              value={transcriptText}
+              onChange={(e) => handleTranscriptChange(e.target.value)}
+              aria-label="Original transcription"
+              className="w-full h-full min-h-[200px] sm:min-h-[260px] rounded-xl p-4 text-sm sm:text-base leading-relaxed resize-none overflow-y-auto outline-none transition-all bg-dark-950/60 border border-violet-500/15 focus:border-cyan-400/45 focus:bg-dark-950/80 text-slate-100 break-words"
+            />
+            {!transcriptText.trim() && (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6 transition-opacity duration-300 group-focus-within:opacity-0">
+                <div
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center border border-white/10 mb-3"
+                  style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.18), rgba(6,182,212,0.14))' }}
+                >
+                  <FileText size={22} className="text-violet-300/80" />
+                </div>
+                <p className="text-sm font-semibold text-slate-200">No transcription yet</p>
+                <p className="mt-1 text-xs leading-relaxed max-w-[18rem]" style={{ color: 'var(--text-muted)' }}>
+                  Start recording or upload an audio file — your words will appear here in real time, and you can edit them anytime.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-auto">
+            <button
+              onClick={handleDownload}
+              disabled={!transcriptText.trim()}
+              className="btn-ghost text-xs"
+            >
+              <Download size={15} />
+              Download Original
+            </button>
+            <span className="text-[11px] font-mono" style={{ color: 'var(--text-muted)' }}>
+              {wordCount} {wordCount === 1 ? 'word' : 'words'}
+            </span>
           </div>
         </motion.section>
 
+        {/* ── Translated Text panel ─────────────────────────────────── */}
         <motion.section
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.14 }}
-          className="glass-card min-h-0 lg:min-h-[470px] p-5 sm:p-6 flex flex-col gap-4"
+          className="glass-card relative min-w-0 min-h-0 lg:min-h-[470px] p-5 sm:p-6 flex flex-col gap-4 transition-all duration-300"
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="font-display font-bold text-white">Translation</h2>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                Translated locally by NLLB-200.
-              </p>
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-px"
+            style={{ background: 'linear-gradient(90deg, transparent, rgba(167,139,250,0.45), transparent)' }}
+          />
+
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative flex-shrink-0">
+                <div
+                  className="absolute inset-0 rounded-xl blur-md opacity-50"
+                  style={{ background: 'linear-gradient(135deg, #8b5cf6, #0891b2)' }}
+                />
+                <div
+                  className="relative w-9 h-9 rounded-xl flex items-center justify-center border border-white/15"
+                  style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.34), rgba(8,145,178,0.18))' }}
+                >
+                  <Languages size={17} className="text-violet-300" />
+                </div>
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display text-sm sm:text-base font-bold text-white leading-tight truncate">
+                  Translated Text
+                </h2>
+                <div className="mt-1.5">
+                  <span
+                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap"
+                    style={{
+                      background: 'rgba(139,92,246,0.16)',
+                      border: '1px solid rgba(139,92,246,0.38)',
+                      color: '#c4b5fd',
+                    }}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#c4b5fd' }} />
+                    {targetLanguageName || 'No target selected'}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="w-full sm:w-auto">
-              <SearchableLanguageSelect
-                label="Translate To"
-                value={targetLanguage}
-                options={targetLanguages}
-                onChange={(code) => {
-                  translationAbortRef.current?.abort()
-                  translationRequestRef.current += 1
-                  translationAbortRef.current = null
-                  lastTranslationKeyRef.current = ''
-                  setTranslating(false)
-                  setTargetLanguage(code)
-                  setTranslatedText('')
-                  setTranslationError('')
-                }}
-                disabled={targetLanguages.length === 0}
-                placeholder={catalogError ? 'Language list unavailable' : 'Choose a target language'}
-                emptyMessage="No languages were loaded from the NLLB tokenizer."
-              />
-            </div>
+
+            <button
+              onClick={handleCopyTranslation}
+              disabled={!translatedText.trim()}
+              title={copiedTranslation ? 'Copied to clipboard' : 'Copy translation'}
+              aria-label="Copy translation"
+              className="btn-ghost h-9 w-9 p-0 flex-shrink-0 justify-center"
+            >
+              {copiedTranslation ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
+            </button>
           </div>
+
+          <SearchableLanguageSelect
+            label="Translate To"
+            value={targetLanguage}
+            options={targetLanguages}
+            onChange={(code) => {
+              translationAbortRef.current?.abort()
+              translationRequestRef.current += 1
+              translationAbortRef.current = null
+              lastTranslationKeyRef.current = ''
+              setTranslating(false)
+              setTargetLanguage(code)
+              setTranslatedText('')
+              setTranslationError('')
+            }}
+            disabled={targetLanguages.length === 0}
+            placeholder={catalogError ? 'Language list unavailable' : 'Choose a target language'}
+            emptyMessage="No languages were loaded from the NLLB tokenizer."
+          />
 
           {catalogError && (
             <p className="text-xs text-amber-300">
@@ -799,35 +890,38 @@ export default function Studio() {
             <p className="text-xs text-rose-300" role="alert">{translationError}</p>
           )}
 
-          <textarea
-            value={translatedText}
-            readOnly
-            placeholder={catalogError
-              ? 'NLLB language list could not be loaded.'
-              : !transcriptText.trim()
-                ? 'A translation will appear when a transcript is ready.'
-                : 'Translation will appear automatically when the transcript is finalized.'}
-            className="w-full h-[220px] min-h-[180px] sm:h-[280px] sm:min-h-[240px] flex-none rounded-xl p-4 text-sm sm:text-base leading-relaxed resize-none overflow-y-auto outline-none bg-dark-950/60 border border-violet-500/15 text-slate-100 placeholder:text-slate-500"
-          />
+          <div className="relative flex-1 min-h-0">
+            <textarea
+              value={translatedText}
+              readOnly
+              aria-label="Translated text"
+              className="w-full h-full min-h-[200px] sm:min-h-[260px] rounded-xl p-4 text-sm sm:text-base leading-relaxed resize-none overflow-y-auto outline-none transition-all bg-dark-950/60 border border-violet-500/15 text-slate-100 break-words"
+            />
+            {!translatedText.trim() && !translating && !translationError && !catalogError && (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                <div
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center border border-white/10 mb-3"
+                  style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.20), rgba(8,145,178,0.12))' }}
+                >
+                  <Languages size={22} className="text-violet-300/80" />
+                </div>
+                <p className="text-sm font-semibold text-slate-200">No translation yet</p>
+                <p className="mt-1 text-xs leading-relaxed max-w-[18rem]" style={{ color: 'var(--text-muted)' }}>
+                  The translated text will appear here automatically once a transcript is ready.
+                </p>
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 mt-auto">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={handleCopyTranslation}
-                disabled={!translatedText.trim()}
-                className="btn-ghost text-xs"
-              >
-                {copiedTranslation ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
-                {copiedTranslation ? 'Copied' : 'Copy Translation'}
-              </button>
-              <button
-                onClick={handleDownloadTranslation}
-                disabled={!translatedText.trim()}
-                className="btn-ghost text-xs"
-              >
-                <Download size={15} />
-                Download Translation
-              </button>
-            </div>
+            <button
+              onClick={handleDownloadTranslation}
+              disabled={!translatedText.trim()}
+              className="btn-ghost text-xs"
+            >
+              <Download size={15} />
+              Download Translation
+            </button>
             <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
               {savedRecord && (
                 <Link
