@@ -111,7 +111,7 @@ export default function Sidebar() {
     <>
       {/* Mobile Top Bar */}
       <div
-        className="md:hidden flex items-center justify-between px-4 py-3 border-b glass-panel sticky top-0 z-30"
+        className="md:hidden flex flex-shrink-0 items-center justify-between px-4 py-3 border-b glass-panel z-30"
         style={{ borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex items-center gap-2.5">

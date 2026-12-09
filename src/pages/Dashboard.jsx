@@ -106,7 +106,7 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button onClick={fetchDashboard} disabled={loading} className="btn-ghost text-xs">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             Refresh

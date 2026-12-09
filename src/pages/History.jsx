@@ -287,7 +287,7 @@ export default function History() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.03 }}
-                className="glass-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="glass-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div
                   onClick={() => setActiveRecord(item)}

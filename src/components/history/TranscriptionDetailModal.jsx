@@ -126,7 +126,7 @@ export default function TranscriptionDetailModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        className="fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-sm"
         onClick={() => !saving && onClose?.()}
       >
         <motion.div
@@ -135,10 +135,10 @@ export default function TranscriptionDetailModal({
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
           transition={{ duration: 0.2 }}
           onClick={(e) => e.stopPropagation()}
-          className="glass-card w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border border-violet-500/30"
+          className="glass-card w-full max-w-5xl max-h-[92dvh] flex flex-col overflow-hidden border border-violet-500/30"
         >
           {/* Header */}
-          <div className="px-6 py-4 border-b flex items-center justify-between gap-4" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="px-4 sm:px-6 py-4 border-b flex items-center justify-between gap-3 sm:gap-4" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="flex-1 min-w-0">
               <input
                 type="text"
@@ -181,7 +181,7 @@ export default function TranscriptionDetailModal({
           </div>
 
           {/* Body */}
-          <div className="px-6 py-5 flex-1 min-h-0 overflow-y-auto space-y-4">
+          <div className="px-4 sm:px-6 py-5 flex-1 min-h-0 overflow-y-auto space-y-4">
             <div
               role="tablist"
               aria-label="Original transcript and translations"
@@ -291,7 +291,7 @@ export default function TranscriptionDetailModal({
 
           {/* Footer Actions */}
           <div
-            className="px-6 py-4 border-t flex flex-wrap items-center justify-between gap-3"
+            className="px-4 sm:px-6 py-4 border-t flex flex-wrap items-center justify-between gap-3"
             style={{ borderColor: 'var(--border-subtle)', background: 'rgba(5,4,13,0.4)' }}
           >
             <div className="flex flex-wrap items-center gap-2">
