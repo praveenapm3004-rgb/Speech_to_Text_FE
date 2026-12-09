@@ -19,7 +19,6 @@ import api from '../api/axios'
 import TranscriptionDetailModal from '../components/history/TranscriptionDetailModal'
 import { LanguageBadge } from '../components/ui/Badge'
 import ConfirmModal from '../components/ui/ConfirmModal'
-import EmptyState from '../components/ui/EmptyState'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import SearchableLanguageSelect from '../components/ui/SearchableLanguageSelect'
 import { useToast } from '../components/ui/ToastProvider'
@@ -254,26 +253,37 @@ export default function History() {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title={debouncedSearch || language ? 'No matching transcriptions' : 'No saved transcriptions'}
-          description={
-            debouncedSearch || language
+        <div className="glass-card p-8 sm:p-10 flex flex-col items-center justify-center text-center">
+          <div
+            className="w-12 h-12 rounded-2xl flex items-center justify-center border border-white/10 mb-4"
+            style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.18), rgba(6,182,212,0.14))' }}
+          >
+            <FileText size={22} className="text-cyan-300" />
+          </div>
+          <h3 className="font-display text-base font-bold text-white">
+            {debouncedSearch || language ? 'No matching transcriptions' : 'No saved transcriptions'}
+          </h3>
+          <p className="text-sm mt-1.5 max-w-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            {debouncedSearch || language
               ? 'Try clearing your search query or language filter.'
-              : 'Record speech in the Live Studio and save it to build your searchable transcript library.'
-          }
-          actionLabel={debouncedSearch || language ? 'Clear Filters' : 'Open Live Studio'}
-          onAction={() => {
-            if (debouncedSearch || language) {
-              setSearchInput('')
-              setDebouncedSearch('')
-              setLanguage('')
-              setPage(1)
-            } else {
-              navigate('/studio')
-            }
-          }}
-        />
+              : 'Record speech in the Live Studio and save it to build your searchable transcript library.'}
+          </p>
+          <button
+            onClick={() => {
+              if (debouncedSearch || language) {
+                setSearchInput('')
+                setDebouncedSearch('')
+                setLanguage('')
+                setPage(1)
+              } else {
+                navigate('/studio')
+              }
+            }}
+            className="btn-primary mt-5"
+          >
+            {debouncedSearch || language ? 'Clear Filters' : 'Open Live Studio'}
+          </button>
+        </div>
       ) : (
         <div className="space-y-3">
           {items.map((item, idx) => {
@@ -287,8 +297,13 @@ export default function History() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.03 }}
-                className="glass-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="glass-card group/item relative overflow-hidden p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-[3px] opacity-0 group-hover/item:opacity-100 transition-opacity duration-300"
+                  style={{ background: 'linear-gradient(180deg, #7c3aed, #06b6d4)' }}
+                />
                 <div
                   onClick={() => setActiveRecord(item)}
                   className="flex-1 min-w-0 cursor-pointer group"
@@ -367,17 +382,17 @@ export default function History() {
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                    <span className="inline-flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+                    <span className="inline-flex items-center gap-1.5 font-mono">
                       <Clock size={12} className="text-cyan-400" />
                       {formatDurationHuman(item.duration_sec)}
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 font-mono">
                       <FileText size={12} className="text-violet-400" />
                       {item.word_count ?? 0} words
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-sans">
-                      <Calendar size={12} />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar size={12} className="text-slate-400" />
                       {formatDateTime(item.created_at)}
                     </span>
                   </div>
@@ -393,38 +408,42 @@ export default function History() {
                     <Edit3 size={14} />
                     View / Edit
                   </button>
-                  <button
-                    onClick={() => handleCopy(activeText)}
-                    className="btn-ghost text-xs px-3 py-2"
-                    title="Copy transcript"
-                    aria-label="Copy transcript"
-                  >
-                    <Copy size={14} />
-                  </button>
-                  <button
-                    onClick={() =>
-                      downloadTranscriptFile({
-                        title: item.title,
-                        text: activeText,
-                        language: item.language,
-                        durationSec: item.duration_sec,
-                        createdAt: item.created_at,
-                      })
-                    }
-                    className="btn-ghost text-xs px-3 py-2"
-                    title="Download .txt"
-                    aria-label="Download transcript"
-                  >
-                    <Download size={14} />
-                  </button>
-                  <button
-                    onClick={() => setDeleteTarget(item)}
-                    className="btn-ghost text-xs px-3 py-2 border-rose-500/20 text-rose-300 hover:bg-rose-500/15"
-                    title="Delete"
-                    aria-label="Delete transcription"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+
+                  <div className="flex items-center gap-0.5 p-1 rounded-xl border border-violet-500/15 bg-dark-950/40">
+                    <button
+                      onClick={() => handleCopy(activeText)}
+                      className="p-2 rounded-lg text-slate-300 hover:text-cyan-300 hover:bg-white/5 transition-colors"
+                      title="Copy transcript"
+                      aria-label="Copy transcript"
+                    >
+                      <Copy size={14} />
+                    </button>
+                    <button
+                      onClick={() =>
+                        downloadTranscriptFile({
+                          title: item.title,
+                          text: activeText,
+                          language: item.language,
+                          durationSec: item.duration_sec,
+                          createdAt: item.created_at,
+                        })
+                      }
+                      className="p-2 rounded-lg text-slate-300 hover:text-cyan-300 hover:bg-white/5 transition-colors"
+                      title="Download .txt"
+                      aria-label="Download transcript"
+                    >
+                      <Download size={14} />
+                    </button>
+                    <span aria-hidden="true" className="w-px h-4 bg-white/10 mx-0.5" />
+                    <button
+                      onClick={() => setDeleteTarget(item)}
+                      className="p-2 rounded-lg text-rose-300/90 hover:text-rose-200 hover:bg-rose-500/15 transition-colors"
+                      title="Delete"
+                      aria-label="Delete transcription"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             )
