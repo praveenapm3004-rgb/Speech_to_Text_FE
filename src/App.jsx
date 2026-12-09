@@ -8,9 +8,9 @@ import History from './pages/History'
 export default function App() {
   return (
     <ToastProvider>
-      <div className="flex flex-col md:flex-row h-screen overflow-hidden bg-mesh-dark">
+      <div className="flex flex-col md:flex-row h-dvh overflow-hidden bg-mesh-dark">
         <Sidebar />
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden">
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/studio" element={<Studio />} />

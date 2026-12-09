@@ -28,7 +28,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ toast, dismiss }}>
       {children}
-      <div className="fixed top-4 right-4 z-50 flex flex-col gap-2.5 w-full max-w-sm pointer-events-none px-4 sm:px-0">
+      <div className="fixed top-4 left-4 right-4 sm:left-auto z-50 flex flex-col gap-2.5 sm:w-full sm:max-w-sm pointer-events-none">
         <AnimatePresence>
           {toasts.map((t) => {
             const palette =

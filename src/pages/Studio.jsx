@@ -441,7 +441,7 @@ export default function Studio() {
         </div>
 
         {/* Searchable source language */}
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3 w-full lg:w-auto">
           <SearchableLanguageSelect
             label="Source language"
             value={languageMode}
@@ -460,7 +460,7 @@ export default function Studio() {
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={isActive || uploading}
-            className="btn-ghost text-xs"
+            className="btn-ghost text-xs w-full sm:w-auto justify-center"
             title="Upload an audio file to transcribe"
           >
             {uploading ? <FileAudio size={15} className="animate-pulse text-cyan-400" /> : <Upload size={15} />}
@@ -478,9 +478,9 @@ export default function Studio() {
       >
         {/* Top Status Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <span
-              className={`w-2.5 h-2.5 rounded-full ${
+              className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
                 recordingState === 'recording'
                   ? 'bg-rose-500 animate-ping'
                   : recordingState === 'paused'
@@ -500,12 +500,12 @@ export default function Studio() {
             ) : null}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
             <select
               value={selectedDeviceId}
               onChange={(e) => setSelectedDeviceId(e.target.value)}
               disabled={isActive || devices.length === 0}
-              className="text-xs rounded-lg px-2.5 py-1.5 bg-dark-950/80 border border-violet-500/25 text-slate-200 outline-none max-w-[220px]"
+              className="text-xs rounded-lg px-2.5 py-1.5 bg-dark-950/80 border border-violet-500/25 text-slate-200 outline-none flex-1 min-w-0 sm:flex-none sm:max-w-[220px]"
               aria-label="Select microphone"
             >
               {devices.length === 0 && <option value="">No microphone detected</option>}
@@ -516,7 +516,7 @@ export default function Studio() {
               ))}
             </select>
 
-            <div className="px-3.5 py-1.5 rounded-xl bg-dark-950/80 border border-violet-500/25 font-mono text-sm font-semibold text-cyan-300">
+            <div className="px-3.5 py-1.5 rounded-xl bg-dark-950/80 border border-violet-500/25 font-mono text-sm font-semibold text-cyan-300 flex-shrink-0">
               {formatTimer(durationSec)}
             </div>
           </div>
@@ -691,14 +691,14 @@ export default function Studio() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="glass-card min-h-[470px] p-5 sm:p-6 flex flex-col gap-4"
+          className="glass-card min-h-0 lg:min-h-[470px] p-5 sm:p-6 flex flex-col gap-4"
         >
           <h2 className="font-display text-sm font-bold text-white">Original Transcript</h2>
           <textarea
             value={transcriptText}
             onChange={(e) => handleTranscriptChange(e.target.value)}
             placeholder="Your live transcription will appear here as you speak… You can also edit any text directly before saving."
-            className="w-full h-[280px] min-h-[240px] flex-none rounded-xl p-4 text-sm sm:text-base leading-relaxed resize-none overflow-y-auto outline-none transition-all bg-dark-950/60 border border-violet-500/15 focus:border-cyan-400/45 text-slate-100 placeholder:text-slate-500"
+            className="w-full h-[220px] min-h-[180px] sm:h-[280px] sm:min-h-[240px] flex-none rounded-xl p-4 text-sm sm:text-base leading-relaxed resize-none overflow-y-auto outline-none transition-all bg-dark-950/60 border border-violet-500/15 focus:border-cyan-400/45 text-slate-100 placeholder:text-slate-500"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3 mt-auto">
@@ -728,7 +728,7 @@ export default function Studio() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.14 }}
-          className="glass-card min-h-[470px] p-5 sm:p-6 flex flex-col gap-4"
+          className="glass-card min-h-0 lg:min-h-[470px] p-5 sm:p-6 flex flex-col gap-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -782,7 +782,7 @@ export default function Studio() {
               : !transcriptText.trim()
                 ? 'A translation will appear when a transcript is ready.'
                 : 'Translation will appear automatically when the transcript is finalized.'}
-            className="w-full h-[280px] min-h-[240px] flex-none rounded-xl p-4 text-sm sm:text-base leading-relaxed resize-none overflow-y-auto outline-none bg-dark-950/60 border border-violet-500/15 text-slate-100 placeholder:text-slate-500"
+            className="w-full h-[220px] min-h-[180px] sm:h-[280px] sm:min-h-[240px] flex-none rounded-xl p-4 text-sm sm:text-base leading-relaxed resize-none overflow-y-auto outline-none bg-dark-950/60 border border-violet-500/15 text-slate-100 placeholder:text-slate-500"
           />
           <div className="flex flex-wrap items-center justify-between gap-3 mt-auto">
             <div className="flex flex-wrap items-center gap-2">
@@ -803,7 +803,7 @@ export default function Studio() {
                 Download Translation
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
               {savedRecord && (
                 <Link
                   to="/history"
@@ -815,7 +815,7 @@ export default function Studio() {
               <button
                 onClick={handleSave}
                 disabled={saving || translating || isActive || !transcriptText.trim()}
-                className="btn-primary"
+                className="btn-primary w-full sm:w-auto"
               >
                 <Save size={16} />
                 {saving ? 'Saving…' : 'Save Recording & Translations'}

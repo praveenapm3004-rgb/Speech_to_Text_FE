@@ -54,7 +54,7 @@ export default function SearchableLanguageSelect({
   }
 
   return (
-    <div className="relative min-w-[190px]" ref={rootRef}>
+    <div className="relative w-full sm:w-auto sm:min-w-[190px]" ref={rootRef}>
       <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
         {label}
       </span>
