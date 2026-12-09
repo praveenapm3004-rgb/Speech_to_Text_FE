@@ -121,6 +121,7 @@ export function useRecording() {
   }, [])
 
   const startRecording = useCallback(async () => {
+    if (recordingStateRef.current !== 'idle') return
     setError(null)
     setRecordedBlob(null)
     setTranscriptText('')

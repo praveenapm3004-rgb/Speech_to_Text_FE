@@ -64,6 +64,7 @@ export default function Studio() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [validationError, setValidationError] = useState('')
   const [savedRecord, setSavedRecord] = useState(null)
   const [copied, setCopied] = useState(false)
   const [copiedTranslation, setCopiedTranslation] = useState(false)
@@ -90,11 +91,16 @@ export default function Studio() {
   const transcribingLabel = uploading || recordingState === 'finalizing'
     ? 'Transcribing audio…'
     : 'Preparing microphone and connection…'
-  const activeError = uploadError || error
-  const errorTitle = uploadError ? 'Transcription failed' : 'Recording error'
+  const activeError = validationError || uploadError || error
+  const errorTitle = validationError
+    ? 'Audio input required'
+    : uploadError
+      ? 'Transcription failed'
+      : 'Recording error'
   const canRetry =
-    Boolean(uploadError && retryFileRef.current) ||
-    Boolean(error && micStatus !== 'denied' && micStatus !== 'unsupported')
+    !validationError &&
+    (Boolean(uploadError && retryFileRef.current) ||
+      Boolean(error && micStatus !== 'denied' && micStatus !== 'unsupported'))
 
   const handleTranscriptChange = (value) => {
     translationCacheRef.current.clear()
@@ -276,6 +282,11 @@ export default function Studio() {
       toast({ title: 'Nothing to save', message: 'Record or enter some transcript text first.', type: 'error' })
       return
     }
+    if (audioPersistenceEnabled && durationSec > 0 && (!recordedBlob || recordedBlob.size === 0)) {
+      setValidationError('This recording captured no audio data, so it cannot be saved. Please record again.')
+      return
+    }
+    setValidationError('')
     savingRef.current = true
     setSaving(true)
     try {
@@ -357,8 +368,13 @@ export default function Studio() {
 
   const performUpload = useCallback(async (file) => {
     if (!file || uploadingRef.current) return
+    if (file.size === 0) {
+      setValidationError('The selected audio file is empty. Choose a file that contains audio data.')
+      return
+    }
     uploadingRef.current = true
     setUploading(true)
+    setValidationError('')
     setUploadError('')
     setTranslatedText('')
     setTranslations([])
@@ -400,6 +416,7 @@ export default function Studio() {
   }
 
   const dismissError = () => {
+    setValidationError('')
     setUploadError('')
     retryFileRef.current = null
     clearError()
@@ -577,6 +594,13 @@ export default function Studio() {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               onClick={() => {
+                if (devices.length === 0) {
+                  setValidationError(
+                    'No microphone was detected. Connect a microphone or allow browser access, then try again.'
+                  )
+                  return
+                }
+                setValidationError('')
                 setSavedRecord(null)
                 setTranslatedText('')
                 setTranslations([])
@@ -634,6 +658,7 @@ export default function Studio() {
             <button
               onClick={() => {
                 resetTranscript()
+                setValidationError('')
                 setSavedRecord(null)
                 setTranslatedText('')
                 setTranslations([])
